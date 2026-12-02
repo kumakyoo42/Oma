@@ -108,6 +108,7 @@ public class PBFReader extends PackedIntegerReader
         public Blob(DataInputStream in) throws IOException
         {
             super(in);
+            if (din==null) throw new IOException("PBF Blob without zlib data");
         }
 
         public void readData(int nr) throws IOException
@@ -188,6 +189,7 @@ public class PBFReader extends PackedIntegerReader
         public PrimitiveBlock(DataInputStream in) throws IOException
         {
             super(in);
+            if (st==null) st = new StringTable(empty());
         }
 
         public void readData(int nr) throws IOException
@@ -202,6 +204,7 @@ public class PBFReader extends PackedIntegerReader
 
         public Element next() throws IOException
         {
+            if (pg==null) return null;
             return pg.next(st.getTable());
         }
     }
@@ -248,13 +251,10 @@ public class PBFReader extends PackedIntegerReader
             if (way!=null)
             {
                 Map<String, String> t = new HashMap<>();
-                if (way.keys!=null)
-                {
-                    try {
-                        while (true)
-                            t.put(st.get((int)u(way.keys)),st.get((int)u(way.values)));
-                    } catch (EOFException e) {}
-                }
+                try {
+                    while (true)
+                        t.put(st.get((int)u(way.keys)),st.get((int)u(way.values)));
+                } catch (EOFException e) {}
 
                 long delta = 0;
                 List<Long> nds = new ArrayList<>();
@@ -274,13 +274,10 @@ public class PBFReader extends PackedIntegerReader
             if (rel!=null)
             {
                 Map<String, String> t = new HashMap<>();
-                if (rel.keys!=null)
-                {
-                    try {
-                        while (true)
-                            t.put(st.get((int)u(rel.keys)),st.get((int)u(rel.values)));
-                    } catch (EOFException e) {}
-                }
+                try {
+                    while (true)
+                        t.put(st.get((int)u(rel.keys)),st.get((int)u(rel.values)));
+                } catch (EOFException e) {}
 
                 long delta = 0;
                 List<OSMMember> members = new ArrayList<>();
@@ -321,6 +318,11 @@ public class PBFReader extends PackedIntegerReader
         public DenseNodes(DataInputStream in) throws IOException
         {
             super(in);
+            if (ids==null) ids = empty();
+            if (lat==null) lat = empty();
+            if (lon==null) lon = empty();
+            if (tags==null) tags = empty();
+            if (di==null) di = new DenseInfo(empty());
         }
 
         public void readData(int nr) throws IOException
@@ -395,26 +397,31 @@ public class PBFReader extends PackedIntegerReader
 
         public long nextVersion() throws IOException
         {
+            if (version==null) return 0;
             return u(version);
         }
 
         public long nextTS() throws IOException
         {
+            if (ts==null) return lastts;
             return lastts += s(ts);
         }
 
         public long nextCS() throws IOException
         {
+            if (cs==null) return lastcs;
             return lastcs += s(cs);
         }
 
         public long nextUID() throws IOException
         {
+            if (uid==null) return lastuid;
             return lastuid += s(uid);
         }
 
         public long nextUser() throws IOException
         {
+            if (user==null) return lastuser;
             return lastuser += s(user);
         }
     }
@@ -430,6 +437,10 @@ public class PBFReader extends PackedIntegerReader
         public Way(DataInputStream in) throws IOException
         {
             super(in);
+            if (info==null) info = new Info(empty());
+            if (keys==null) keys = empty();
+            if (values==null) values = empty();
+            if (refs==null) refs = empty();
         }
 
         public void readData(int nr) throws IOException
@@ -459,6 +470,12 @@ public class PBFReader extends PackedIntegerReader
         public Relation(DataInputStream in) throws IOException
         {
             super(in);
+            if (info==null) info = new Info(empty());
+            if (keys==null) keys = empty();
+            if (values==null) values = empty();
+            if (roles==null) roles = empty();
+            if (members==null) members = empty();
+            if (types==null) types = empty();
         }
 
         public void readData(int nr) throws IOException
@@ -511,6 +528,11 @@ public class PBFReader extends PackedIntegerReader
         public StringTable(DataInputStream in) throws IOException
         {
             super(in);
+            if (table==null)
+            {
+                table = new ArrayList<>();
+                table.add("");
+            }
         }
 
         public void readData(int nr) throws IOException
@@ -550,4 +572,11 @@ public class PBFReader extends PackedIntegerReader
         in.readFully(data);
         return data;
     }
+
+    //////////////////////////////////////////////////////////////////
+
+    private static DataInputStream empty()
+    {
+        return new DataInputStream(new ByteArrayInputStream(new byte[0]));
+    }    
 }
